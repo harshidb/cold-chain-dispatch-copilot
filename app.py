@@ -7,6 +7,7 @@ import uuid
 import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
+from langchain_core.exceptions import ModelAuthenticationError, ModelRateLimitError
 
 load_dotenv()
 
@@ -50,7 +51,7 @@ def run_agent(prompt: str) -> tuple[str, list[dict]]:
                 for call in message.tool_calls:
                     record("Call", call["name"], json.dumps(call["args"], indent=2))
                 if not message.tool_calls:
-                    answer = message.text
+                    answer = message.text or "The model returned no answer. Try rephrasing the question."
     write_audit(state.session_id, "Answer", answer)
     return answer, steps
 
@@ -108,8 +109,15 @@ with chat_tab:
                 write_audit(state.session_id, "Error", repr(e))
                 # A failed run can leave an unanswered tool call in the thread, so start a new one.
                 state.session_id = str(uuid.uuid4())
-                st.error(f"The copilot could not answer ({type(e).__name__}). "
-                         "Check LLM_MODEL and your API key in .env. The Fleet tab still works.")
+                if not os.getenv("GEMINI_API_KEY"):
+                    reason = "GEMINI_API_KEY is not set. Add it to .env and restart the app."
+                elif isinstance(e, ModelRateLimitError):
+                    reason = "Gemini's rate limit was reached. Wait a minute and try again."
+                elif isinstance(e, ModelAuthenticationError) or "API key not valid" in str(e):
+                    reason = "Gemini rejected the API key. Check GEMINI_API_KEY in .env."
+                else:
+                    reason = f"{type(e).__name__}. The audit log has the details."
+                st.error(f"The copilot could not answer. {reason} The Fleet tab still works.")
             else:
                 st.markdown(answer)
                 state.history.append({"role": "assistant", "content": answer, "steps": steps})

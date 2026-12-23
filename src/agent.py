@@ -1,8 +1,8 @@
 """LangGraph agent: reason -> call tools -> reason, until there is an answer."""
 import os
 
-from langchain.chat_models import init_chat_model
 from langchain_core.messages import SystemMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -24,7 +24,9 @@ For a general question, just answer it briefly."""
 
 
 def build_agent(model=None):
-    model = model or init_chat_model(os.getenv("LLM_MODEL") or "openai:gpt-4o-mini")
+    model = model or ChatGoogleGenerativeAI(
+        model=os.getenv("GEMINI_MODEL") or "gemini-3.8-flash", max_retries=2
+    )
     llm = model.bind_tools(TOOLS)
 
     def reason(state: MessagesState):

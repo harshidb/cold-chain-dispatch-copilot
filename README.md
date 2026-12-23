@@ -1,6 +1,6 @@
 # Cold-Chain Dispatch Copilot
 
-A dispatcher asks a question in plain English, such as "Which trucks near Los Angeles are breaking the temperature rules?" An AI agent checks fleet telemetry, live weather and the company SOP, then replies with the affected shipments and the actions the SOP requires, with citations.
+A dispatcher asks a question in plain English, such as "Which trucks near Los Angeles are breaking the temperature rules?" A Gemini-powered agent checks fleet telemetry, live weather and the company SOP, then replies with the affected shipments and the actions the SOP requires, with citations.
 
 All shipment data and the SOP are synthetic.
 
@@ -41,7 +41,7 @@ Requires Python 3.11 or later.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # add your OPENAI_API_KEY
+cp .env.example .env        # add your GEMINI_API_KEY
 streamlit run app.py
 ```
 
@@ -53,7 +53,7 @@ docker build -t cold-chain-copilot .
 docker run --env-file .env -p 8501:8501 cold-chain-copilot
 ```
 
-Open http://localhost:8501. Sample data is created on first start; run `python -m src.seed` to refresh it. The Fleet tab works without an API key. The Copilot tab needs one, or another provider set through `LLM_MODEL`.
+Open http://localhost:8501. Sample data is created on first start; run `python -m src.seed` to refresh it. The Fleet tab works without an API key. The Copilot tab needs a Gemini API key. It uses `gemini-3.8-flash` by default, which has a free tier; set `GEMINI_MODEL` to change that. Google may use free-tier prompts to improve its products, so do not send it confidential data.
 
 Questions to try:
 
