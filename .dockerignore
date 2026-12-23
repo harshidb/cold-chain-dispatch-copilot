@@ -1,5 +1,10 @@
-.env
+.env*
 .git
+.github
 .venv
+venv
+.streamlit/secrets.toml
 data
-__pycache__
+docs
+**/__pycache__
+**/.pytest_cache
