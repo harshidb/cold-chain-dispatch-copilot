@@ -1,0 +1,80 @@
+# Cold-Chain Dispatch Copilot
+
+A dispatcher asks a question in plain English, such as "Which trucks near Los Angeles are breaking the temperature rules?" An AI agent checks fleet telemetry, live weather and the company SOP, then replies with the affected shipments and the actions the SOP requires, with citations.
+
+All shipment data and the SOP are synthetic.
+
+## How it works
+
+```mermaid
+flowchart LR
+    UI[Streamlit console] --> Agent[LangGraph agent]
+    Agent --> Fleet[(fleet.db<br/>read-only)]
+    Agent --> Metrics[Breach metrics]
+    Agent --> Weather[Open-Meteo API]
+    Agent --> SOP[SOP search]
+    Metrics --> Fleet
+    UI --> Audit[(audit.db<br/>append-only)]
+    Legacy[(legacy.db<br/>raw feed)] -- clean and convert --> Fleet
+```
+
+- **Metrics are calculated in code, not by the model.** The agent calls a tested function for severity, exposure and escalation, so the same data always gives the same result.
+- **The agent cannot change data.** It can write its own SQL, but SQLite opens the clean database read-only and refuses anything except a plain `SELECT`. The raw legacy data is in a separate file it cannot attach. Queries stop after 3 seconds.
+- **Every step is logged.** Prompts, tool calls, results, answers and errors go to an audit table whose triggers block edits and deletes.
+
+## Metrics
+
+| Metric | Meaning |
+| --- | --- |
+| Severity | NONE, MINOR, MAJOR or CRITICAL, from time out of range and hard temperature limits |
+| Minutes out of range | Total time outside the cargo's allowed range |
+| Degree-minutes | Degrees out of range × minutes, so a slight drift and real heat exposure look different |
+| Time in range | Share of monitored time within limits |
+| Sensor gap | Longest stretch over 30 minutes with no reading, treated as unknown |
+| Port diversion | Port congestion above 7.0 |
+| Tier 2 escalation | A CRITICAL breach, or High Risk with delay probability above 0.65 |
+
+## Run it
+
+Requires Python 3.11 or later.
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # add your OPENAI_API_KEY
+streamlit run app.py
+```
+
+Or with Docker:
+
+```bash
+cp .env.example .env
+docker build -t cold-chain-copilot .
+docker run --env-file .env -p 8501:8501 cold-chain-copilot
+```
+
+Open http://localhost:8501. Sample data is created on first start; run `python -m src.seed` to refresh it. The Fleet tab works without an API key. The Copilot tab needs one, or another provider set through `LLM_MODEL`.
+
+Questions to try:
+
+- Which shipments need action right now, and what does the SOP say to do?
+- Is anything near Los Angeles (33.8, -118.1) out of range? Check the weather there too.
+- What is the difference between a Tier 1 and a Tier 2 escalation?
+
+## Test
+
+```bash
+python -m pytest
+```
+
+The tests cover the metrics, the SQL restrictions, the audit log, SOP search and the agent loop with a scripted model. They do not measure the quality of a real model's answers.
+
+## Limits
+
+- The console has no user login. Add one before putting it on the internet.
+- The audit triggers stop changes made through SQL, not someone who can replace the file.
+- Conversations are kept in memory and are lost on restart.
+
+## Credit
+
+The scenario and overall architecture are based on [nimowhyca/cold-chain-logistics-FDE-Project](https://github.com/nimowhyca/cold-chain-logistics-FDE-Project), which uses SQL Server, Pinecone and EC2. This is a separate implementation with different metrics that runs locally.
