@@ -18,8 +18,14 @@ from src.seed import seed  # noqa: E402
 
 st.set_page_config(page_title="Cold-Chain Dispatch Copilot", page_icon="🧊", layout="wide")
 
-if not FLEET_DB.exists():
-    seed()
+
+@st.cache_resource(show_spinner=False)  # runs once, so two first visitors cannot seed at the same time
+def ensure_data() -> None:
+    if not FLEET_DB.exists():
+        seed()
+
+
+ensure_data()
 
 agent = st.cache_resource(build_agent, show_spinner=False)
 state = st.session_state
@@ -111,8 +117,12 @@ with chat_tab:
                 state.session_id = str(uuid.uuid4())
                 if not os.getenv("GEMINI_API_KEY"):
                     reason = "GEMINI_API_KEY is not set. Add it to .env and restart the app."
+                elif isinstance(e, ModelRateLimitError) and "PerDay" in str(e):
+                    reason = "Gemini's daily request limit was reached. It resets at midnight Pacific time."
                 elif isinstance(e, ModelRateLimitError):
                     reason = "Gemini's rate limit was reached. Wait a minute and try again."
+                elif "503 UNAVAILABLE" in str(e):
+                    reason = "Gemini is overloaded. Try again later, or set another GEMINI_MODEL in .env."
                 elif isinstance(e, ModelAuthenticationError) or "API key not valid" in str(e):
                     reason = "Gemini rejected the API key. Check GEMINI_API_KEY in .env."
                 else:
