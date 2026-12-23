@@ -35,11 +35,11 @@ Divert to the nearest emergency cold-storage facility and place the cargo on hol
 
 ## 6. Port congestion
 
-If the port congestion level is above 7.0, standard routing is suspended. Do not hold freight at the port. Divert the shipment to the Inland Empire Overflow Depot in San Bernardino for cross-docking.
+If the port congestion level is above 7.0, standard routing is suspended. Freight must not wait at the terminal; send it to the Inland Empire Overflow Depot in San Bernardino for cross-docking.
 
 ## 7. High-risk shipments
 
-A shipment classified as High Risk with a delay probability above 0.65 must be escalated to the Tier 2 Logistics Manager, even if its temperature is in range.
+A shipment classified as High Risk with a delay probability above 0.65 goes to the Tier 2 Logistics Manager, even if its temperature is in range.
 
 ## 8. Escalation tiers
 
